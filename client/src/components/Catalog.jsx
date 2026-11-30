@@ -4,7 +4,9 @@ import {
   HardDrive,
   MemoryStick,
   MonitorCheck,
+  X,
 } from "lucide-react";
+import { useState } from "react";
 import { useCurrency } from "../context/CurrencyContext";
 const icons = [Cpu, MonitorCheck, MemoryStick, HardDrive];
 const tabs = ["Standard", "Pro", "Ultra", "Extreme"];
@@ -18,6 +20,14 @@ export function Catalog({
   onHome,
 }) {
   const { formatPrice } = useCurrency();
+  const [selectedProduct, setSelectedProduct] = useState(null);
+
+  const openDetails = (product) => setSelectedProduct(product);
+  const orderSelected = (product) => {
+    onOrder(product);
+    setSelectedProduct(null);
+  };
+
   return (
     <section
       id="catalog"
@@ -77,7 +87,8 @@ export function Catalog({
           {products.map((product, productIndex) => (
             <article
               key={product.id}
-              className="border border-white/10 bg-[#070b17]/75 p-5 transition hover:border-cyan-300/40"
+              onClick={() => openDetails(product)}
+              className="cursor-pointer border border-white/10 bg-[#070b17]/75 p-5 transition hover:border-cyan-300/40 hover:bg-cyan-300/[.035] focus:outline-none focus:ring-1 focus:ring-cyan-300/60"
             >
               <div className="flex justify-between font-mono text-[10px]">
                 <span className="text-cyan-300">
@@ -120,7 +131,10 @@ export function Catalog({
                 )}
               </div>
               <button
-                onClick={() => onOrder(product)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onOrder(product);
+                }}
                 className="mt-5 flex w-full items-center justify-between border border-cyan-300/40 px-4 py-3 font-mono text-xs tracking-wider text-cyan-100 transition hover:bg-cyan-300 hover:text-slate-950"
               >
                 ДОБАВИТЬ В ЗАЯВКУ <ArrowUpRight size={16} />
@@ -129,6 +143,97 @@ export function Catalog({
           ))}
         </div>
       </div>
+      {selectedProduct && (
+        <div
+          className="fixed inset-0 z-[80] grid place-items-center bg-[#02040b]/80 p-4 backdrop-blur-sm"
+          onClick={() => setSelectedProduct(null)}
+          role="presentation"
+        >
+          <section
+            aria-modal="true"
+            aria-labelledby="product-details-title"
+            role="dialog"
+            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-3xl border border-cyan-300/30 bg-[#08111f] shadow-[0_0_70px_rgba(34,211,238,.14)]"
+          >
+            <div className="flex items-start justify-between border-b border-white/10 p-5 sm:p-7">
+              <div>
+                <p className="font-mono text-[10px] tracking-[.28em] text-cyan-300">
+                  NOVA // ДЕТАЛИ СБОРКИ
+                </p>
+                <h3
+                  id="product-details-title"
+                  className="mt-3 font-display text-4xl font-bold"
+                >
+                  {selectedProduct.name}
+                </h3>
+              </div>
+              <button
+                aria-label="Закрыть характеристики"
+                onClick={() => setSelectedProduct(null)}
+                className="grid h-10 w-10 place-items-center border border-white/10 text-slate-300 transition hover:border-cyan-300/50 hover:text-cyan-100"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="grid gap-6 p-5 sm:p-7 md:grid-cols-[1fr_auto]">
+              <div>
+                <div className="flex flex-wrap gap-2">
+                  {selectedProduct.badges.map((badge) => (
+                    <span
+                      key={badge}
+                      className="border border-cyan-300/30 bg-cyan-300/10 px-2.5 py-1 font-mono text-[10px] text-cyan-100"
+                    >
+                      {badge}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-5 max-w-xl text-sm leading-7 text-slate-400">
+                  {selectedProduct.description}
+                </p>
+              </div>
+              <p className="font-display text-3xl text-white">
+                {formatPrice(selectedProduct.price)}
+              </p>
+            </div>
+            <div className="mx-5 grid border border-white/10 sm:mx-7 sm:grid-cols-2">
+              {Object.entries(selectedProduct.specifications).map(
+                ([key, value], index) => {
+                  const Icon = icons[index];
+                  return (
+                    <div
+                      key={key}
+                      className="flex items-center gap-3 border-b border-white/10 p-4"
+                    >
+                      <Icon size={17} className="text-cyan-300" />
+                      <span className="font-mono text-[10px] tracking-wider text-slate-500">
+                        {key.toUpperCase()}
+                      </span>
+                      <b className="ml-auto text-right text-sm text-white">
+                        {value}
+                      </b>
+                    </div>
+                  );
+                },
+              )}
+            </div>
+            <div className="flex flex-wrap justify-end gap-3 p-5 sm:p-7">
+              <button
+                onClick={() => setSelectedProduct(null)}
+                className="border border-white/15 px-5 py-3 font-mono text-xs text-slate-300"
+              >
+                ЗАКРЫТЬ
+              </button>
+              <button
+                onClick={() => orderSelected(selectedProduct)}
+                className="flex items-center gap-8 bg-cyan-300 px-5 py-3 font-mono text-xs font-bold text-slate-950"
+              >
+                ДОБАВИТЬ В ЗАЯВКУ <ArrowUpRight size={16} />
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </section>
   );
 }
