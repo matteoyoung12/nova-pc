@@ -4,12 +4,20 @@ import {
   HardDrive,
   MemoryStick,
   MonitorCheck,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import { useState } from "react";
 import { useCurrency } from "../context/CurrencyContext";
 const icons = [Cpu, MonitorCheck, MemoryStick, HardDrive];
 const tabs = ["Standard", "Pro", "Ultra", "Extreme"];
+const detailLabels = [
+  ["ПЛАТФОРМА", "platform"],
+  ["МАТ. ПЛАТА", "motherboard"],
+  ["ОХЛАЖДЕНИЕ", "cooling"],
+  ["БЛОК ПИТАНИЯ", "powerSupply"],
+  ["КОРПУС", "caseType"],
+];
 export function Catalog({
   products,
   activeCategory,
@@ -217,6 +225,48 @@ export function Catalog({
                 },
               )}
             </div>
+            <div className="mx-5 mt-5 sm:mx-7">
+              <p className="font-mono text-[10px] tracking-[.22em] text-cyan-300">
+                ПОЛНАЯ КОНФИГУРАЦИЯ
+              </p>
+              <div className="mt-3 grid border border-white/10 sm:grid-cols-2">
+                {detailLabels.map(([title, key]) => (
+                  <div
+                    key={key}
+                    className="border-b border-white/10 p-4 last:border-b-0"
+                  >
+                    <p className="font-mono text-[9px] tracking-wider text-slate-500">
+                      {title}
+                    </p>
+                    <p className="mt-2 text-sm text-slate-200">
+                      {selectedProduct.details[key]}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mx-5 mt-5 grid gap-3 sm:mx-7 sm:grid-cols-2">
+              <div className="border border-cyan-300/20 bg-cyan-300/[.05] p-4">
+                <p className="font-mono text-[9px] tracking-wider text-cyan-300">
+                  ПРОИЗВОДИТЕЛЬНОСТЬ
+                </p>
+                <p className="mt-2 text-sm leading-6 text-slate-200">
+                  {selectedProduct.details.performance}
+                </p>
+              </div>
+              <div className="border border-white/10 p-4">
+                <p className="font-mono text-[9px] tracking-wider text-slate-500">
+                  ДЛЯ ЧЕГО ПОДОЙДЁТ
+                </p>
+                <p className="mt-2 text-sm leading-6 text-slate-200">
+                  {selectedProduct.details.purpose}
+                </p>
+              </div>
+            </div>
+            <p className="mx-5 mt-5 flex items-center gap-2 font-mono text-[10px] text-slate-500 sm:mx-7">
+              <ShieldCheck size={15} className="text-cyan-300" />
+              12 МЕСЯЦЕВ ГАРАНТИИ · СТРЕСС-ТЕСТ · КАБЕЛЬ-МЕНЕДЖМЕНТ
+            </p>
             <div className="flex flex-wrap justify-end gap-3 p-5 sm:p-7">
               <button
                 onClick={() => setSelectedProduct(null)}

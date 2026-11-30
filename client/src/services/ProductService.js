@@ -1,5 +1,49 @@
 /** @typedef {'Standard'|'Pro'|'Ultra'|'Extreme'} Category */
-/** @typedef {{id:string;category:Category;name:string;price:number;description:string;badges:string[];specifications:{cpu:string;gpu:string;ram:string;ssd:string}} Product */
+/** @typedef {{id:string;category:Category;name:string;price:number;description:string;badges:string[];specifications:{cpu:string;gpu:string;ram:string;ssd:string};details:{platform:string;motherboard:string;powerSupply:string;cooling:string;caseType:string;performance:string;purpose:string}} Product */
+
+const tierDetails = {
+  Standard: {
+    powerSupply: "650 Вт, 80 PLUS Bronze",
+    cooling: "Башенное охлаждение",
+    caseType: "Корпус с сетчатой фронтальной панелью",
+    performance: "Full HD / высокий FPS в сетевых играх",
+    purpose: "Киберспорт, популярные игры, первые стримы",
+  },
+  Pro: {
+    powerSupply: "750 Вт, 80 PLUS Gold",
+    cooling: "Тихое башенное охлаждение",
+    caseType: "Airflow-корпус со стеклянной боковой панелью",
+    performance: "2K / высокие настройки и стабильный стриминг",
+    purpose: "Игры в 1440p, монтаж, работа с графикой",
+  },
+  Ultra: {
+    powerSupply: "850 Вт, 80 PLUS Gold",
+    cooling: "СЖО 240–360 мм",
+    caseType: "Премиальный корпус с усиленным охлаждением",
+    performance: "4K / ультра-настройки и творческие задачи",
+    purpose: "4K-гейминг, 3D, монтаж и VR",
+  },
+  Extreme: {
+    powerSupply: "1000 Вт, 80 PLUS Gold",
+    cooling: "СЖО 360 мм",
+    caseType: "Флагманский корпус с максимальным воздушным потоком",
+    performance: "4K / максимальные настройки и тяжёлый рендер",
+    purpose: "4K, VR, 3D-рендер, AI-задачи и производство контента",
+  },
+};
+
+function getDetails(product) {
+  const platform = product.specifications.cpu.includes("Core")
+    ? "Intel LGA1700 / DDR5"
+    : "AMD AM5 / DDR5";
+  return {
+    platform,
+    motherboard: product.specifications.cpu.includes("Core")
+      ? "Чипсет B760 / Z790"
+      : "Чипсет B650 / X670",
+    ...tierDetails[product.category],
+  };
+}
 
 export class ProductService {
   #products = [
@@ -238,6 +282,7 @@ export class ProductService {
     return this.#products.map((item) => ({
       ...item,
       specifications: { ...item.specifications },
+      details: getDetails(item),
     }));
   }
 }
