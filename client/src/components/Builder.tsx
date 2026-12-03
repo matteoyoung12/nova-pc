@@ -60,7 +60,7 @@ export const parts: PartCatalog = {
       socket: "LGA1700",
       power: 181,
     }),
-    part("cpu-12400", "Intel Core i5-12400F", 12990, "6 CORES / LGA1700", {
+    part("cpu-12400", "Intel Core i5-12400F", 12990, "6 C0RES / LGA1700", {
       socket: "LGA1700",
       power: 117,
     }),
