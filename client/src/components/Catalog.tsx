@@ -7,7 +7,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCurrency } from "../context/CurrencyContext";
 import {
   categories,
@@ -45,6 +45,15 @@ export function Catalog({
 }: CatalogProps) {
   const { formatPrice } = useCurrency();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+
+  useEffect(() => {
+    if (!selectedProduct) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [selectedProduct]);
 
   const openDetails = (product: Product) => setSelectedProduct(product);
   const orderSelected = (product: Product) => {
@@ -169,7 +178,7 @@ export function Catalog({
       </div>
       {selectedProduct && (
         <div
-          className="fixed inset-0 z-[80] grid place-items-center bg-[#02040b]/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[80] grid place-items-center bg-[#02040b]/80 p-3 backdrop-blur-sm sm:p-4"
           onClick={() => setSelectedProduct(null)}
           role="presentation"
         >
@@ -178,125 +187,135 @@ export function Catalog({
             aria-labelledby="product-details-title"
             role="dialog"
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-3xl border border-cyan-300/30 bg-[#08111f] shadow-[0_0_70px_rgba(34,211,238,.14)]"
+            className="grid max-h-[min(40rem,calc(100dvh-1.5rem))] w-full max-w-[40rem] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden border border-cyan-300/30 bg-[#08111f] shadow-[0_0_70px_rgba(34,211,238,.14)] sm:max-h-[min(40rem,calc(100dvh-2rem))]"
           >
-            <div className="flex items-start justify-between border-b border-white/10 p-5 sm:p-7">
+            <header className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
               <div>
-                <p className="font-mono text-[10px] tracking-[.28em] text-cyan-300">
-                  NOVA // ДЕТАЛИ СБОРКИ
+                <p className="font-mono text-[10px] tracking-wider text-cyan-300">
+                  ДЕТАЛИ СБОРКИ
                 </p>
                 <h3
                   id="product-details-title"
-                  className="mt-3 font-display text-4xl font-bold"
+                  className="mt-1 font-display text-xl font-bold sm:text-2xl"
                 >
                   {selectedProduct.name}
                 </h3>
               </div>
+              <p className="ml-auto shrink-0 whitespace-nowrap font-display text-lg font-bold text-white sm:text-2xl">
+                {formatPrice(selectedProduct.price)}
+              </p>
               <button
                 aria-label="Закрыть характеристики"
                 onClick={() => setSelectedProduct(null)}
-                className="grid h-10 w-10 place-items-center border border-white/10 text-slate-300 transition hover:border-cyan-300/50 hover:text-cyan-100"
+                className="grid h-9 w-9 shrink-0 place-items-center border border-white/10 text-slate-300 transition hover:border-cyan-300/50 hover:text-cyan-100"
               >
                 <X size={18} />
               </button>
-            </div>
-            <div className="grid gap-6 p-5 sm:p-7 md:grid-cols-[1fr_auto]">
+            </header>
+            <div
+              aria-label="Характеристики сборки"
+              role="region"
+              tabIndex={0}
+              className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-cyan-400 sm:px-5"
+            >
               <div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {selectedProduct.badges.map((badge) => (
                     <span
                       key={badge}
-                      className="border border-cyan-300/30 bg-cyan-300/10 px-2.5 py-1 font-mono text-[10px] text-cyan-100"
+                      className="border border-cyan-300/30 bg-cyan-300/10 px-2 py-0.5 font-mono text-[10px] text-cyan-100"
                     >
                       {badge}
                     </span>
                   ))}
                 </div>
-                <p className="mt-5 max-w-xl text-sm leading-7 text-slate-400">
+                <p className="mt-2 text-sm leading-5 text-slate-400">
                   {selectedProduct.description}
                 </p>
               </div>
-              <p className="font-display text-3xl text-white">
-                {formatPrice(selectedProduct.price)}
-              </p>
-            </div>
-            <div className="mx-5 grid border border-white/10 sm:mx-7 sm:grid-cols-2">
-              {Object.entries(selectedProduct.specifications).map(
-                ([key, value], index) => {
-                  const Icon = icons[index];
-                  return (
+              <div className="grid grid-cols-2 gap-px border border-white/10 bg-white/10">
+                {Object.entries(selectedProduct.specifications).map(
+                  ([key, value], index) => {
+                    const Icon = icons[index];
+                    return (
+                      <div
+                        key={key}
+                        className="flex gap-2 bg-[#08111f] px-3 py-2"
+                      >
+                        <Icon
+                          size={15}
+                          className="mt-0.5 shrink-0 text-cyan-300"
+                        />
+                        <div className="min-w-0">
+                          <span className="block font-mono text-[10px] tracking-wider text-slate-400">
+                            {key.toUpperCase()}
+                          </span>
+                          <b className="block text-sm leading-5 text-white">
+                            {value}
+                          </b>
+                        </div>
+                      </div>
+                    );
+                  },
+                )}
+              </div>
+              <div>
+                <p className="font-mono text-[10px] tracking-[.22em] text-cyan-300">
+                  ПОЛНАЯ КОНФИГУРАЦИЯ
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-px border border-white/10 bg-white/10">
+                  {detailLabels.map(([title, key]) => (
                     <div
                       key={key}
-                      className="flex items-center gap-3 border-b border-white/10 p-4"
+                      className="bg-[#08111f] px-3 py-2 last:col-span-2"
                     >
-                      <Icon size={17} className="text-cyan-300" />
-                      <span className="font-mono text-[10px] tracking-wider text-slate-500">
-                        {key.toUpperCase()}
-                      </span>
-                      <b className="ml-auto text-right text-sm text-white">
-                        {value}
-                      </b>
+                      <p className="font-mono text-[10px] tracking-wider text-slate-400">
+                        {title}
+                      </p>
+                      <p className="mt-0.5 text-sm leading-5 text-slate-200">
+                        {selectedProduct.details[key]}
+                      </p>
                     </div>
-                  );
-                },
-              )}
-            </div>
-            <div className="mx-5 mt-5 sm:mx-7">
-              <p className="font-mono text-[10px] tracking-[.22em] text-cyan-300">
-                ПОЛНАЯ КОНФИГУРАЦИЯ
+                  ))}
+                </div>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="border border-cyan-300/20 bg-cyan-300/[.05] px-3 py-2">
+                  <p className="font-mono text-[9px] tracking-wider text-cyan-300">
+                    ПРОИЗВОДИТЕЛЬНОСТЬ
+                  </p>
+                  <p className="mt-1 text-sm leading-5 text-slate-200">
+                    {selectedProduct.details.performance}
+                  </p>
+                </div>
+                <div className="border border-white/10 px-3 py-2">
+                  <p className="font-mono text-[9px] tracking-wider text-slate-400">
+                    ДЛЯ ЧЕГО ПОДОЙДЁТ
+                  </p>
+                  <p className="mt-1 text-sm leading-5 text-slate-200">
+                    {selectedProduct.details.purpose}
+                  </p>
+                </div>
+              </div>
+              <p className="flex items-center gap-2 font-mono text-[10px] text-slate-400">
+                <ShieldCheck size={15} className="shrink-0 text-cyan-300" />
+                12 МЕСЯЦЕВ ГАРАНТИИ · СТРЕСС-ТЕСТ · КАБЕЛЬ-МЕНЕДЖМЕНТ
               </p>
-              <div className="mt-3 grid border border-white/10 sm:grid-cols-2">
-                {detailLabels.map(([title, key]) => (
-                  <div
-                    key={key}
-                    className="border-b border-white/10 p-4 last:border-b-0"
-                  >
-                    <p className="font-mono text-[9px] tracking-wider text-slate-500">
-                      {title}
-                    </p>
-                    <p className="mt-2 text-sm text-slate-200">
-                      {selectedProduct.details[key]}
-                    </p>
-                  </div>
-                ))}
-              </div>
             </div>
-            <div className="mx-5 mt-5 grid gap-3 sm:mx-7 sm:grid-cols-2">
-              <div className="border border-cyan-300/20 bg-cyan-300/[.05] p-4">
-                <p className="font-mono text-[9px] tracking-wider text-cyan-300">
-                  ПРОИЗВОДИТЕЛЬНОСТЬ
-                </p>
-                <p className="mt-2 text-sm leading-6 text-slate-200">
-                  {selectedProduct.details.performance}
-                </p>
-              </div>
-              <div className="border border-white/10 p-4">
-                <p className="font-mono text-[9px] tracking-wider text-slate-500">
-                  ДЛЯ ЧЕГО ПОДОЙДЁТ
-                </p>
-                <p className="mt-2 text-sm leading-6 text-slate-200">
-                  {selectedProduct.details.purpose}
-                </p>
-              </div>
-            </div>
-            <p className="mx-5 mt-5 flex items-center gap-2 font-mono text-[10px] text-slate-500 sm:mx-7">
-              <ShieldCheck size={15} className="text-cyan-300" />
-              12 МЕСЯЦЕВ ГАРАНТИИ · СТРЕСС-ТЕСТ · КАБЕЛЬ-МЕНЕДЖМЕНТ
-            </p>
-            <div className="flex flex-wrap justify-end gap-3 p-5 sm:p-7">
+            <footer className="flex flex-wrap justify-end gap-2 border-t border-white/10 px-4 py-3 sm:px-5">
               <button
                 onClick={() => setSelectedProduct(null)}
-                className="border border-white/15 px-5 py-3 font-mono text-xs text-slate-300"
+                className="border border-white/15 px-3 py-2 font-mono text-xs text-slate-300"
               >
                 ЗАКРЫТЬ
               </button>
               <button
                 onClick={() => orderSelected(selectedProduct)}
-                className="flex items-center gap-8 bg-cyan-300 px-5 py-3 font-mono text-xs font-bold text-slate-950"
+                className="flex items-center gap-2 bg-cyan-300 px-3 py-2 font-mono text-xs font-bold text-slate-950"
               >
                 ДОБАВИТЬ В ЗАЯВКУ <ArrowUpRight size={16} />
               </button>
-            </div>
+            </footer>
           </section>
         </div>
       )}
