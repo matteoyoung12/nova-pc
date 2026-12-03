@@ -1,12 +1,14 @@
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
-import { useState } from "react";
-export function AuthPage({ mode }) {
+import { useState, type FormEvent } from "react";
+import type { ApiErrorResponse } from "../types";
+
+export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const register = mode === "register",
     [show, setShow] = useState(false),
     [form, setForm] = useState({ name: "", email: "", password: "" }),
     [error, setError] = useState(""),
     [pending, setPending] = useState(false);
-  const submit = async (event) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setPending(true);
     setError("");
@@ -21,12 +23,14 @@ export function AuthPage({ mode }) {
             ),
           },
         ),
-        data = await response.json();
+        data: ApiErrorResponse = await response.json();
       if (!response.ok)
         throw new Error(data.error?.message || "Ошибка авторизации.");
       location.assign("/account");
     } catch (reason) {
-      setError(reason.message);
+      setError(
+        reason instanceof Error ? reason.message : "Ошибка авторизации.",
+      );
     } finally {
       setPending(false);
     }
@@ -57,7 +61,7 @@ export function AuthPage({ mode }) {
               ИМЯ
               <input
                 required
-                minLength="2"
+                minLength={2}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 className="mt-2 w-full border border-white/10 bg-black/25 px-4 py-3 font-sans text-sm text-white outline-none focus:border-cyan-300"
@@ -86,7 +90,7 @@ export function AuthPage({ mode }) {
               />
               <input
                 required
-                minLength="8"
+                minLength={8}
                 type={show ? "text" : "password"}
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}

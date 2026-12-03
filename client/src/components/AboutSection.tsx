@@ -1,4 +1,5 @@
 import { Cable, Gauge, Headphones, ShieldCheck } from "lucide-react";
+
 const points = [
   [
     Cable,
@@ -16,7 +17,7 @@ const points = [
     "HUMAN SUPPORT",
     "Остаёмся рядом после покупки и перед апгрейдом.",
   ],
-];
+] as const;
 export function AboutSection() {
   return (
     <section

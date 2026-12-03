@@ -9,15 +9,31 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useCurrency } from "../context/CurrencyContext";
+import {
+  categories,
+  type Category,
+  type Product,
+  type ProductDetails,
+} from "../services/ProductService";
 const icons = [Cpu, MonitorCheck, MemoryStick, HardDrive];
-const tabs = ["Standard", "Pro", "Ultra", "Extreme"];
-const detailLabels = [
+const detailLabels: ReadonlyArray<readonly [string, keyof ProductDetails]> = [
   ["ПЛАТФОРМА", "platform"],
   ["МАТ. ПЛАТА", "motherboard"],
   ["ОХЛАЖДЕНИЕ", "cooling"],
   ["БЛОК ПИТАНИЯ", "powerSupply"],
   ["КОРПУС", "caseType"],
 ];
+
+interface CatalogProps {
+  products: Product[];
+  activeCategory: Category;
+  setActiveCategory: (category: Category) => void;
+  onOrder: (product: Product) => void;
+  standalone?: boolean;
+  onOpenCatalog?: () => void;
+  onHome?: () => void;
+}
+
 export function Catalog({
   products,
   activeCategory,
@@ -26,12 +42,12 @@ export function Catalog({
   standalone = false,
   onOpenCatalog,
   onHome,
-}) {
+}: CatalogProps) {
   const { formatPrice } = useCurrency();
-  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  const openDetails = (product) => setSelectedProduct(product);
-  const orderSelected = (product) => {
+  const openDetails = (product: Product) => setSelectedProduct(product);
+  const orderSelected = (product: Product) => {
     onOrder(product);
     setSelectedProduct(null);
   };
@@ -75,7 +91,7 @@ export function Catalog({
           </div>
         </div>
         <div className="mt-8 flex overflow-x-auto border-y border-white/10 font-mono text-xs">
-          {tabs.map((tab, index) => (
+          {categories.map((tab, index) => (
             <button
               key={tab}
               onClick={() => setActiveCategory(tab)}

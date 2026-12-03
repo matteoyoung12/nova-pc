@@ -7,15 +7,46 @@ import {
   Zap,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import type { BuilderProps } from "../types";
 
-const part = (id, name, price, note, meta = {}) => ({
+export interface Part {
+  id: string;
+  name: string;
+  price: number;
+  note: string;
+  power?: number;
+  saveId?: string;
+}
+
+interface PartMetadata {
+  CPU: { socket: string; power: number };
+  GPU: { length: number; power: number };
+  BOARD: { socket: string; memory: string; factor: string; power: number };
+  RAM: { memory: string; power: number };
+  STORAGE: { power: number };
+  PSU: { wattage: number };
+  CASE: { factors: string[]; gpuLength: number; coolerHeight: number };
+  COOLER: { height: number };
+}
+
+export type PartCategory = keyof PartMetadata;
+export type BuildSelection = { [K in PartCategory]: Part & PartMetadata[K] };
+export type PartCatalog = { [K in PartCategory]: BuildSelection[K][] };
+
+const part = <Meta extends object>(
+  id: string,
+  name: string,
+  price: number,
+  note: string,
+  meta: Meta,
+): Part & Meta => ({
   id,
   name,
   price,
   note,
   ...meta,
 });
-export const parts = {
+export const parts: PartCatalog = {
   CPU: [
     part("cpu-7600", "AMD Ryzen 5 7600", 18990, "6 CORES / AM5", {
       socket: "AM5",
@@ -172,7 +203,20 @@ export const order = [
   "PSU",
   "CASE",
   "COOLER",
-];
+] as const satisfies readonly PartCategory[];
+
+export function defaultSelection(catalog: PartCatalog): BuildSelection {
+  return {
+    CPU: catalog.CPU[0],
+    GPU: catalog.GPU[0],
+    BOARD: catalog.BOARD[0],
+    RAM: catalog.RAM[0],
+    STORAGE: catalog.STORAGE[0],
+    PSU: catalog.PSU[0],
+    CASE: catalog.CASE[0],
+    COOLER: catalog.COOLER[0],
+  };
+}
 const names = {
   CPU: "PROCESSOR",
   GPU: "GRAPHICS",
@@ -183,10 +227,11 @@ const names = {
   CASE: "CHASSIS",
   COOLER: "THERMAL",
 };
-const money = (number) => `${new Intl.NumberFormat("ru-RU").format(number)} ₽`;
-const first = (current, list) =>
+const money = (number: number) =>
+  `${new Intl.NumberFormat("ru-RU").format(number)} ₽`;
+const first = <Item extends Part>(current: Item, list: Item[]) =>
   list.find((item) => item.id === current?.id) || list[0];
-const watts = (selected) =>
+const watts = (selected: BuildSelection) =>
   Math.ceil(
     (60 +
       Object.values(selected).reduce(
@@ -196,7 +241,7 @@ const watts = (selected) =>
       1.2,
   );
 
-function normalize(draft) {
+function normalize(draft: BuildSelection): BuildSelection {
   const board = first(
     draft.BOARD,
     parts.BOARD.filter((item) => item.socket === draft.CPU.socket),
@@ -233,7 +278,7 @@ function normalize(draft) {
   };
 }
 
-function availableFor(selected) {
+function availableFor(selected: BuildSelection): PartCatalog {
   return {
     ...parts,
     BOARD: parts.BOARD.filter((item) => item.socket === selected.CPU.socket),
@@ -250,11 +295,9 @@ function availableFor(selected) {
   };
 }
 
-const initial = normalize(
-  Object.fromEntries(order.map((key) => [key, parts[key][0]])),
-);
+const initial = normalize(defaultSelection(parts));
 
-export function Builder({ onOrder, onSave }) {
+export function Builder({ onOrder, onSave }: BuilderProps) {
   const [selected, setSelected] = useState(initial);
   const [saving, setSaving] = useState(false);
   const options = useMemo(() => availableFor(selected), [selected]);
@@ -269,7 +312,7 @@ export function Builder({ onOrder, onSave }) {
       : selected.GPU.id === "gpu-4070"
         ? "2K // ULTRA"
         : "4K READY // ULTRA";
-  const change = (key, item) =>
+  const change = (key: PartCategory, item: Part) =>
     setSelected((current) => normalize({ ...current, [key]: item }));
   const save = async () => {
     setSaving(true);

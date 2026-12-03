@@ -9,20 +9,46 @@ import {
   Zap,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { order, parts } from "./Builder";
-import { runtimeFormat, useCurrency } from "../context/CurrencyContext";
+import { defaultSelection, order, parts } from "./Builder";
+import type {
+  BuildSelection,
+  Part,
+  PartCatalog,
+  PartCategory,
+} from "./Builder";
+import { useCurrency } from "../context/CurrencyContext";
+import type { BuilderProps } from "../types";
 
 const clone = Object.fromEntries(
-  Object.entries(parts).map(([key, value]) => [
-    key,
-    value.map((item) => ({ ...item })),
-  ]),
-);
-const add = (key, sourceId, id, name, price, note) => {
-  const source = clone[key].find((item) => item.id === sourceId);
-  clone[key].push({ ...source, id, name, price, note, saveId: source.id });
+  order.map((key) => [key, [...parts[key]]]),
+) as PartCatalog;
+const add = (
+  variants: Part[],
+  sourceId: string,
+  id: string,
+  name: string,
+  price: number,
+  note?: string,
+) => {
+  const source = variants.find((item) => item.id === sourceId);
+  if (!source) throw new Error(`Не найден исходный компонент ${sourceId}`);
+  variants.push({
+    ...source,
+    id,
+    name,
+    price,
+    note: note ?? source.note,
+    saveId: source.id,
+  });
 };
-const extra = {
+type ExtraPart = [
+  id: string,
+  sourceId: string,
+  name: string,
+  price: number,
+  note: string,
+];
+const extra: Partial<Record<PartCategory, ExtraPart[]>> = {
   CPU: [
     ["cpu-7500f", "cpu-7600", "AMD Ryzen 5 7500F", 15990, "6 CORES / AM5"],
     ["cpu-7600x", "cpu-7600", "AMD Ryzen 5 7600X", 21990, "6 CORES / AM5"],
@@ -266,12 +292,12 @@ const extra = {
     ],
   ],
 };
-Object.entries(extra).forEach(([key, list]) =>
-  list.forEach(([id, source, name, price, note]) =>
-    add(key, source, id, name, price, note),
+order.forEach((key) =>
+  extra[key]?.forEach(([id, source, name, price, note]) =>
+    add(clone[key], source, id, name, price, note),
   ),
 );
-[
+const variants: [PartCategory, string, [string, string, number][]][] = [
   [
     "BOARD",
     "mb-b650m",
@@ -322,16 +348,10 @@ Object.entries(extra).forEach(([key, list]) =>
       ["cooler-d", "Jonsbo CR-1000 EVO", 3490],
     ],
   ],
-].forEach(([key, source, list]) =>
+];
+variants.forEach(([key, source, list]) =>
   list.forEach(([suffix, name, price]) =>
-    add(
-      key,
-      source,
-      suffix,
-      name,
-      price,
-      clone[key].find((item) => item.id === source).note,
-    ),
+    add(clone[key], source, suffix, name, price),
   ),
 );
 const label = {
@@ -344,22 +364,22 @@ const label = {
   CASE: "КОРПУС",
   COOLER: "ОХЛАЖДЕНИЕ",
 };
-const sortLabels = {
-  recommended: "СОВМЕСТИМЫЕ СНАЧАЛА",
-  "price-up": "СНАЧАЛА ДЕШЕВЛЕ",
-  "price-down": "СНАЧАЛА ДОРОЖЕ",
-};
-const money = (value) => runtimeFormat(value);
+const sortLabels = [
+  ["recommended", "СОВМЕСТИМЫЕ СНАЧАЛА"],
+  ["price-up", "СНАЧАЛА ДЕШЕВЛЕ"],
+  ["price-down", "СНАЧАЛА ДОРОЖЕ"],
+] as const;
+type SortMode = (typeof sortLabels)[number][0];
 const EDIT_STORAGE_KEY = "novapc-builder-edit";
-const pick = (active, list) =>
+const pick = <Item extends Part>(active: Item, list: Item[]) =>
   list.find((item) => item.id === active?.id) || list[0];
-const watts = (state) =>
+const watts = (state: BuildSelection) =>
   Math.ceil(
     (60 +
       Object.values(state).reduce((sum, item) => sum + (item.power || 0), 0)) *
       1.2,
   );
-function normalize(draft) {
+function normalize(draft: BuildSelection): BuildSelection {
   const board = pick(
     draft.BOARD,
     clone.BOARD.filter((item) => item.socket === draft.CPU.socket),
@@ -397,46 +417,78 @@ function normalize(draft) {
   localStorage.setItem("novapc-builder", JSON.stringify(result));
   return result;
 }
-function incompatibilityReason(key, item, state) {
-  if (key === "BOARD" && item.socket !== state.CPU.socket)
-    return `Нужен сокет ${state.CPU.socket}`;
-  if (key === "RAM" && item.memory !== state.BOARD.memory)
-    return `Плата поддерживает ${state.BOARD.memory}`;
-  if (
-    key === "CASE" &&
-    (!item.factors.includes(state.BOARD.factor) ||
-      item.gpuLength < state.GPU.length)
-  )
-    return "Не подходит по форм-фактору или длине видеокарты";
-  if (key === "COOLER" && item.height > state.CASE.coolerHeight)
-    return `Корпус поддерживает кулер до ${state.CASE.coolerHeight} мм`;
-  if (key === "PSU" && item.wattage < watts(state))
-    return `Нужно не менее ${watts(state)} Вт`;
-  return null;
-}
+const compatibilityRules: {
+  [K in PartCategory]?: (
+    item: BuildSelection[K],
+    state: BuildSelection,
+  ) => string | null;
+} = {
+  BOARD: (item, state) =>
+    item.socket !== state.CPU.socket ? `Нужен сокет ${state.CPU.socket}` : null,
+  RAM: (item, state) =>
+    item.memory !== state.BOARD.memory
+      ? `Плата поддерживает ${state.BOARD.memory}`
+      : null,
+  CASE: (item, state) =>
+    !item.factors.includes(state.BOARD.factor) ||
+    item.gpuLength < state.GPU.length
+      ? "Не подходит по форм-фактору или длине видеокарты"
+      : null,
+  COOLER: (item, state) =>
+    item.height > state.CASE.coolerHeight
+      ? `Корпус поддерживает кулер до ${state.CASE.coolerHeight} мм`
+      : null,
+  PSU: (item, state) =>
+    item.wattage < watts(state) ? `Нужно не менее ${watts(state)} Вт` : null,
+};
 
-function getOptions(key, state, sortMode) {
-  const compareByPrice = (a, b) => a.item.price - b.item.price;
-  return clone[key]
-    .map((item) => ({ item, reason: incompatibilityReason(key, item, state) }))
+function getOptions<K extends PartCategory>(
+  key: K,
+  state: BuildSelection,
+  sortMode: SortMode,
+) {
+  const items: BuildSelection[K][] = clone[key];
+  return items
+    .map((item) => ({
+      item,
+      reason: compatibilityRules[key]?.(item, state) ?? null,
+    }))
     .sort((a, b) => {
-      if (sortMode === "price-up") return compareByPrice(a, b);
-      if (sortMode === "price-down") return compareByPrice(b, a);
-      return (
-        Number(Boolean(a.reason)) - Number(Boolean(b.reason)) ||
-        compareByPrice(a, b)
-      );
+      const byPrice = a.item.price - b.item.price;
+      if (sortMode === "price-up") return byPrice;
+      if (sortMode === "price-down") return -byPrice;
+      return Number(Boolean(a.reason)) - Number(Boolean(b.reason)) || byPrice;
     });
 }
-const initialBuilder = (() => {
-  const fallback = () =>
-    normalize(Object.fromEntries(order.map((key) => [key, clone[key][0]])));
+interface EditedBuild {
+  id: string;
+  name: string;
+  componentIds: string[];
+}
+
+function restorePart<K extends PartCategory>(
+  draft: BuildSelection,
+  key: K,
+  componentId: string,
+) {
+  const items: BuildSelection[K][] = clone[key];
+  const part = items.find(
+    (item) => item.id === componentId || item.saveId === componentId,
+  );
+  if (part) draft[key] = part;
+}
+
+const initialBuilder = ((): {
+  selected: BuildSelection;
+  edit: EditedBuild | null;
+} => {
+  const fallback = () => normalize(defaultSelection(clone));
   try {
-    const edit = JSON.parse(localStorage.getItem(EDIT_STORAGE_KEY));
+    const edit: EditedBuild | null = JSON.parse(
+      localStorage.getItem(EDIT_STORAGE_KEY) ?? "null",
+    );
     if (edit?.id && Array.isArray(edit.componentIds)) {
-      const draft = Object.fromEntries(
-        order.map((key) => [key, clone[key][0]]),
-      );
+      const draft = defaultSelection(clone);
       edit.componentIds.forEach((componentId) => {
         const category = order.find((key) =>
           clone[key].some(
@@ -444,23 +496,24 @@ const initialBuilder = (() => {
           ),
         );
         if (!category) return;
-        draft[category] = clone[category].find(
-          (item) => item.id === componentId || item.saveId === componentId,
-        );
+        restorePart(draft, category, componentId);
       });
       return { selected: normalize(draft), edit };
     }
-    const saved = JSON.parse(localStorage.getItem("novapc-builder"));
+    const saved: BuildSelection | null = JSON.parse(
+      localStorage.getItem("novapc-builder") ?? "null",
+    );
     if (saved) return { selected: normalize(saved), edit: null };
   } catch {}
   return { selected: fallback(), edit: null };
 })();
 
-export function FuturisticBuilder({ onOrder, onSave }) {
+export function FuturisticBuilder({ onOrder, onSave }: BuilderProps) {
+  const { formatPrice } = useCurrency();
   const [selected, setSelected] = useState(initialBuilder.selected),
-    [page, setPage] = useState({}),
+    [page, setPage] = useState<Partial<Record<PartCategory, number>>>({}),
     [saving, setSaving] = useState(false),
-    [sortMode, setSortMode] = useState("recommended"),
+    [sortMode, setSortMode] = useState<SortMode>("recommended"),
     [sortOpen, setSortOpen] = useState(false),
     [editing, setEditing] = useState(initialBuilder.edit),
     [compatibilityNotice, setCompatibilityNotice] = useState("");
@@ -476,7 +529,7 @@ export function FuturisticBuilder({ onOrder, onSave }) {
     [selected],
   );
   const required = watts(selected);
-  const choose = (key, item) => {
+  const choose = (key: PartCategory, item: Part) => {
     const next = normalize({ ...selected, [key]: item });
     const adjusted = order.filter(
       (category) =>
@@ -495,7 +548,7 @@ export function FuturisticBuilder({ onOrder, onSave }) {
       ),
     }));
   };
-  const slide = (key, delta) =>
+  const slide = (key: PartCategory, delta: number) =>
     setPage((current) => ({
       ...current,
       [key]: Math.max(
@@ -554,7 +607,9 @@ export function FuturisticBuilder({ onOrder, onSave }) {
                 className="flex items-center gap-3 border border-white/10 bg-black/20 px-3 py-2 text-slate-400 transition hover:border-cyan-300/50 hover:text-cyan-100"
               >
                 <span>СОРТИРОВКА</span>
-                <span className="text-cyan-100">{sortLabels[sortMode]}</span>
+                <span className="text-cyan-100">
+                  {sortLabels.find(([mode]) => mode === sortMode)?.[1]}
+                </span>
                 <ChevronDown
                   size={14}
                   className={`text-cyan-300 transition ${sortOpen ? "rotate-180" : ""}`}
@@ -562,7 +617,7 @@ export function FuturisticBuilder({ onOrder, onSave }) {
               </button>
               {sortOpen && (
                 <div className="absolute right-0 top-[calc(100%+6px)] z-30 min-w-full overflow-hidden border border-cyan-300/30 bg-[#08111f] p-1 shadow-[0_14px_35px_rgba(0,0,0,.45)]">
-                  {Object.entries(sortLabels).map(([value, title]) => (
+                  {sortLabels.map(([value, title]) => (
                     <button
                       type="button"
                       key={value}
@@ -663,7 +718,7 @@ export function FuturisticBuilder({ onOrder, onSave }) {
                           <span
                             className={`mt-3 block font-mono text-xs ${active ? "text-cyan-200" : "text-slate-300"}`}
                           >
-                            {item.price ? money(item.price) : "INCLUDED"}
+                            {item.price ? formatPrice(item.price) : "INCLUDED"}
                           </span>
                           {active && (
                             <Check
@@ -717,7 +772,7 @@ export function FuturisticBuilder({ onOrder, onSave }) {
                 СТОИМОСТЬ СИСТЕМЫ
               </p>
               <b className="mt-2 block font-display text-3xl tracking-tight">
-                {money(price)}
+                {formatPrice(price)}
               </b>
             </div>
             <button

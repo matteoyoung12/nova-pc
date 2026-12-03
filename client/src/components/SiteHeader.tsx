@@ -1,7 +1,14 @@
 import { Box, Menu, ShoppingBag, UserRound } from "lucide-react";
-import { useCurrency } from "../context/CurrencyContext";
+import { isCurrency, useCurrency } from "../context/CurrencyContext";
+import type { NavigationTarget } from "../types";
 
-export function SiteHeader({ onNavigate, cartCount, onCart }) {
+interface SiteHeaderProps {
+  onNavigate: (target: NavigationTarget) => void;
+  cartCount: number;
+  onCart: () => void;
+}
+
+export function SiteHeader({ onNavigate, cartCount, onCart }: SiteHeaderProps) {
   const { currency, setCurrency } = useCurrency();
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#080b14]/80 backdrop-blur-xl">
@@ -43,7 +50,10 @@ export function SiteHeader({ onNavigate, cartCount, onCart }) {
           <select
             aria-label="Валюта"
             value={currency}
-            onChange={(event) => setCurrency(event.target.value)}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (isCurrency(next)) setCurrency(next);
+            }}
             className="h-10 border border-white/10 bg-[#080b14] px-2 font-mono text-[10px] text-cyan-100 outline-none"
           >
             <option value="BYN">BYN</option>

@@ -1,13 +1,29 @@
 import { Minus, ShoppingBag, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useCurrency } from "../context/CurrencyContext";
-export function OrderDrawer({ open, items, onClose, onRemove, onSubmit }) {
+import type { CartItem } from "../types";
+
+interface OrderDrawerProps {
+  open: boolean;
+  items: CartItem[];
+  onClose: () => void;
+  onRemove: (index: number) => void;
+  onSubmit: (order: { name: string; phone: string; items: CartItem[] }) => void;
+}
+
+export function OrderDrawer({
+  open,
+  items,
+  onClose,
+  onRemove,
+  onSubmit,
+}: OrderDrawerProps) {
   const { formatPrice } = useCurrency();
   const [form, setForm] = useState({ name: "", phone: "" }),
     [done, setDone] = useState(false);
   if (!open) return null;
   const total = items.reduce((sum, item) => sum + item.price, 0);
-  const submit = (event) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!items.length) return;
     onSubmit({ ...form, items });

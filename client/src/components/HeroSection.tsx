@@ -7,7 +7,7 @@ import {
 import { useState } from "react";
 import "./hologram.css";
 import "./hologram-override.css";
-const asset = (file) => `${import.meta.env.BASE_URL}images/${file}`;
+const asset = (file: string) => `${import.meta.env.BASE_URL}images/${file}`;
 const systems = [
   {
     name: "NOVA CYAN",
@@ -28,10 +28,16 @@ const systems = [
     specs: ["R7 7800X3D", "RTX 4080 S", "64 GB", "4 TB"],
   },
 ];
-export function HeroSection({ onBuild, onCatalog }) {
+interface HeroSectionProps {
+  onBuild: () => void;
+  onCatalog: () => void;
+}
+
+export function HeroSection({ onBuild, onCatalog }: HeroSectionProps) {
   const [active, setActive] = useState(0),
     system = systems[active],
-    move = (d) => setActive((i) => (i + d + systems.length) % systems.length);
+    move = (d: number) =>
+      setActive((i) => (i + d + systems.length) % systems.length);
   return (
     <section className="fui-grid border-b border-white/10">
       <div className="mx-auto grid min-h-[620px] max-w-[1500px] gap-8 px-5 py-16 lg:grid-cols-[1.05fr_.95fr] lg:px-10">

@@ -8,18 +8,17 @@ import { HeroSection } from "./components/HeroSection";
 import { OrderDrawer } from "./components/OrderDrawer";
 import { SiteHeader } from "./components/SiteHeader";
 import { useProducts } from "./hooks/useProducts";
-
-const CART_STORAGE_KEY = "novapc-order-draft";
-const OPEN_ORDER_STORAGE_KEY = "novapc-open-order";
-
-function readSavedCart() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) ?? "[]");
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-}
+import {
+  CART_STORAGE_KEY,
+  OPEN_ORDER_STORAGE_KEY,
+  readSavedCart,
+} from "./cart-storage";
+import type {
+  ApiErrorResponse,
+  BuildDraft,
+  CartItem,
+  NavigationTarget,
+} from "./types";
 
 function shouldOpenOrder() {
   return localStorage.getItem(OPEN_ORDER_STORAGE_KEY) === "true";
@@ -103,7 +102,7 @@ function Storefront() {
     localStorage.removeItem(OPEN_ORDER_STORAGE_KEY);
   }, []);
 
-  function navigate(target) {
+  function navigate(target: NavigationTarget) {
     if (target === "builder") {
       setPage("builder");
       history.pushState({}, "", "/builder");
@@ -122,25 +121,23 @@ function Storefront() {
     history.pushState({}, "", "/");
     window.requestAnimationFrame(() => {
       const section =
-        target === "catalog"
-          ? document.querySelector("#catalog")
-          : target === "about"
-            ? document.querySelector("#about")
-            : target === "service"
-              ? document.querySelector("#service")
-              : null;
+        target === "about"
+          ? document.querySelector("#about")
+          : target === "service"
+            ? document.querySelector("#service")
+            : null;
       if (section) section.scrollIntoView({ behavior: "smooth" });
       else window.scrollTo({ top: 0, behavior: "smooth" });
     });
   }
 
-  function order(item) {
+  function order(item: CartItem) {
     setCart((list) => [...list, item]);
     setToast(`${item.name} добавлен в заявку`);
     window.setTimeout(() => setToast(""), 3500);
   }
 
-  async function saveBuild(build) {
+  async function saveBuild(build: BuildDraft) {
     try {
       const isEdit = Boolean(build.id);
       const response = await fetch(
@@ -155,7 +152,7 @@ function Storefront() {
         window.location.assign("/login");
         return;
       }
-      const payload = await response.json();
+      const payload: ApiErrorResponse = await response.json();
       if (!response.ok)
         throw new Error(
           payload.error?.message || "Не удалось сохранить сборку.",
@@ -167,7 +164,9 @@ function Storefront() {
       );
       return true;
     } catch (error) {
-      setToast(error.message);
+      setToast(
+        error instanceof Error ? error.message : "Не удалось сохранить сборку.",
+      );
       return false;
     }
     window.setTimeout(() => setToast(""), 3500);

@@ -7,7 +7,10 @@ import "./localization.css";
 import "./ui-fixes.css";
 import "./final-fixes.css";
 import "./pc-image-fixes.css";
-createRoot(document.getElementById("root")).render(
+const root = document.getElementById("root");
+if (!root) throw new Error("Не найден контейнер приложения.");
+
+createRoot(root).render(
   <React.StrictMode>
     <CurrencyProvider>
       <App />

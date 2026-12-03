@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { ProductService } from "../services/ProductService";
+import {
+  ProductService,
+  type Category,
+  type Product,
+} from "../services/ProductService";
 const service = new ProductService();
-export const categories = ["Standard", "Pro", "Ultra", "Extreme"];
 export function useProducts() {
-  const [products, setProducts] = useState([]),
-    [activeCategory, setActiveCategory] = useState("Standard"),
+  const [products, setProducts] = useState<Product[]>([]),
+    [activeCategory, setActiveCategory] = useState<Category>("Standard"),
     [loading, setLoading] = useState(true),
     [error, setError] = useState("");
   useEffect(() => {

@@ -10,18 +10,48 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import {
+  CART_STORAGE_KEY,
+  OPEN_ORDER_STORAGE_KEY,
+  readSavedCart,
+} from "../cart-storage";
 
-const CART_STORAGE_KEY = "novapc-order-draft";
-const OPEN_ORDER_STORAGE_KEY = "novapc-open-order";
 const EDIT_STORAGE_KEY = "novapc-builder-edit";
 const date = new Intl.DateTimeFormat("ru-BY", {
   day: "numeric",
   month: "long",
   year: "numeric",
 });
+
+interface AccountUser {
+  display_name: string;
+  email: string;
+}
+
+interface SavedBuild {
+  id: string;
+  name: string;
+  updated_at: number;
+  total_rub: number;
+}
+
+interface SavedBuildDetails extends SavedBuild {
+  items: { component_id: string; name: string; price_rub: number }[];
+}
+
+interface AccountState {
+  loading: boolean;
+  user: AccountUser | null;
+  builds: SavedBuild[];
+}
+
 export function AccountPage() {
-  const [state, setState] = useState({ loading: true, user: null, builds: [] }),
-    [selected, setSelected] = useState(null),
+  const [state, setState] = useState<AccountState>({
+      loading: true,
+      user: null,
+      builds: [],
+    }),
+    [selected, setSelected] = useState<SavedBuildDetails | null>(null),
     [name, setName] = useState(""),
     [notice, setNotice] = useState("");
   const refresh = async () => {
@@ -29,25 +59,28 @@ export function AccountPage() {
       fetch("/api/auth/me"),
       fetch("/api/builds"),
     ]);
-    const auth = await a.json();
+    const auth: { user: AccountUser | null } = await a.json();
+    const builds: { items: SavedBuild[] } = b.ok
+      ? await b.json()
+      : { items: [] };
     setState({
       loading: false,
       user: auth.user,
-      builds: b.ok ? (await b.json()).items : [],
+      builds: builds.items,
     });
   };
   useEffect(() => {
     refresh().catch(() => setState({ loading: false, user: null, builds: [] }));
   }, []);
-  const open = async (build) => {
+  const open = async (build: SavedBuild) => {
     const response = await fetch(`/api/builds/${build.id}`);
     if (response.ok) {
-      const item = (await response.json()).item;
+      const { item }: { item: SavedBuildDetails } = await response.json();
       setSelected(item);
       setName(item.name);
     }
   };
-  const action = async (type) => {
+  const action = async (type: "save" | "copy" | "delete") => {
     if (!selected) return;
     let response;
     if (type === "save")
@@ -92,13 +125,7 @@ export function AccountPage() {
       0,
     );
     const price = selected.total_rub > 0 ? selected.total_rub : componentPrice;
-    let safeCart = [];
-    try {
-      const cart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) ?? "[]");
-      safeCart = Array.isArray(cart) ? cart : [];
-    } catch {
-      safeCart = [];
-    }
+    const safeCart = readSavedCart();
     safeCart.push({
       id: `saved-build-${selected.id}`,
       name: selected.name,

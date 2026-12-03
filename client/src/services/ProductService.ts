@@ -1,5 +1,29 @@
-/** @typedef {'Standard'|'Pro'|'Ultra'|'Extreme'} Category */
-/** @typedef {{id:string;category:Category;name:string;price:number;description:string;badges:string[];specifications:{cpu:string;gpu:string;ram:string;ssd:string};details:{platform:string;motherboard:string;powerSupply:string;cooling:string;caseType:string;performance:string;purpose:string}} Product */
+import type { CartItem } from "../types";
+
+export const categories = ["Standard", "Pro", "Ultra", "Extreme"] as const;
+export type Category = (typeof categories)[number];
+
+export interface ProductDetails {
+  platform: string;
+  motherboard: string;
+  powerSupply: string;
+  cooling: string;
+  caseType: string;
+  performance: string;
+  purpose: string;
+}
+
+interface ProductEntry extends CartItem {
+  id: string;
+  category: Category;
+  description: string;
+  badges: string[];
+  specifications: { cpu: string; gpu: string; ram: string; ssd: string };
+}
+
+export interface Product extends ProductEntry {
+  details: ProductDetails;
+}
 
 const tierDetails = {
   Standard: {
@@ -32,7 +56,7 @@ const tierDetails = {
   },
 };
 
-function getDetails(product) {
+function getDetails(product: ProductEntry): ProductDetails {
   const platform = product.specifications.cpu.includes("Core")
     ? "Intel LGA1700 / DDR5"
     : "AMD AM5 / DDR5";
@@ -46,7 +70,7 @@ function getDetails(product) {
 }
 
 export class ProductService {
-  #products = [
+  #products: ProductEntry[] = [
     {
       id: "s-one",
       category: "Standard",
@@ -277,7 +301,7 @@ export class ProductService {
     },
   ];
 
-  async getProducts() {
+  async getProducts(): Promise<Product[]> {
     await new Promise((resolve) => setTimeout(resolve, 180));
     return this.#products.map((item) => ({
       ...item,
